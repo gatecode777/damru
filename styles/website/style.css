@@ -506,8 +506,11 @@
     align-items: flex-start;
   }
 
+  /* Text starts 30px under the header logo. The header is absolute, so the logo's bottom is a known
+     constant per breakpoint (102px at 992-1199, 119px at 1200+: header.css .logo img sizes). The hero
+     top padding (3vw) and container padding (60px) above are kept as they are so the wheel stays put. */
   .hero-left {
-    margin-top: 22px; /* keeps the text near its old vertical position next to the wheel */
+    margin-top: calc(72px - clamp(30px, 3vw, 80px)); /* 102 + 30 - 60 - hero padding-top */
   }
 
   .hero-right {
@@ -515,6 +518,12 @@
     /* Count only the visible part of this column (wheel bottom = wheel size - 32% of the column
        height, + ~8px for the plate) towards the container height; same clamps as the sizes above. */
     margin-bottom: calc(clamp(400px, 55vw, 700px) - 1.32 * clamp(300px, 50vw, 600px) + 8px);
+  }
+}
+
+@media (min-width: 1200px) {
+  .hero-left {
+    margin-top: calc(89px - clamp(30px, 3vw, 80px)); /* 119 + 30 - 60 - hero padding-top */
   }
 }
 
