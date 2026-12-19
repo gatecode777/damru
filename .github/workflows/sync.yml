@@ -18,4 +18,4 @@ jobs:
         env:
           DEST_TOKEN: ${{ secrets.SYNC_TOKEN }}
         run: |
-          git push https://x-access-token:${DEST_TOKEN}@github.com/RATIWALRAHUL/REPO_B_NAME.git main --force
+          git push https://x-access-token:${DEST_TOKEN}@github.com/gatecodebpo-cmd/damru.git main --force
