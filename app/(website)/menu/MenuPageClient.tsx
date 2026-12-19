@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import MenuClient from "./MenuClient";
-import { useMenuData } from "@/lib/useMenuData";
+import { useMenu } from "@/lib/useMenuData";
 import { MenuCategorySkeleton, MenuListSkeleton } from "@/components/website/Skeletons";
 
 type Table = { tableId: string; tableNumber: string; tableName?: string; token: string };
@@ -38,7 +38,7 @@ export function MenuShell() {
 export default function MenuPageClient() {
   const params = useSearchParams();
   const token = params.get("t");
-  const { data, error } = useMenuData();
+  const { categories, activeId, items, select, error, itemsFailed } = useMenu(params.get("category") ?? undefined);
   const [table, setTable] = useState<Table | null>(null);
   const [invalid, setInvalid] = useState(false);
 
@@ -80,8 +80,8 @@ export default function MenuPageClient() {
   return (
     <>
       <MenuHero table={table} />
-      {data ? (
-        <MenuClient key={params.get("category") ?? ""} categories={data.categories} items={data.items} initialActiveCategorySlug={params.get("category") ?? undefined} />
+      {categories ? (
+        <MenuClient categories={categories} activeCategoryId={activeId} items={items} itemsFailed={itemsFailed} onSelect={select} />
       ) : error ? (
         <p style={{ textAlign: "center", padding: "60px 20px", fontFamily: "Poppins, sans-serif", color: "#666" }}>
           Couldn&apos;t load the menu. <a href="/menu" style={{ color: "#e67e22" }}>Try again</a>
