@@ -69,8 +69,14 @@ export function useMenu(initialKey?: string) {
       .catch(() => { if (readStore().categories.length) setFailed(key); else setError(true); });
   }, []);
 
+  /** Warm a category's cache (hover/touch) so the tap that follows finds it ready. */
+  const prefetch = useCallback((key: string) => {
+    const e = readStore().byCat[key];
+    if (!e || Date.now() - e.at >= STALE_MS) fetchCategory(key).catch(() => {});
+  }, []);
+
   // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage cache is client-only; reading it during render would break hydration
   useEffect(() => { select(initialKey || "first", true); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return { categories, activeId, items: activeId ? byCat[activeId]?.items ?? null : null, select, error, itemsFailed: failed !== null && failed === activeId };
+  return { categories, activeId, items: activeId ? byCat[activeId]?.items ?? null : null, select, prefetch, error, itemsFailed: failed !== null && failed === activeId };
 }

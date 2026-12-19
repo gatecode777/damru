@@ -564,8 +564,10 @@
         gap: 4px !important;
         width: 100% !important;
         margin: 0 !important;
-        padding-right: 50px !important;
-        /* Keep space for absolutely positioned price */
+        position: static !important;
+        /* so the absolute price pins to the card's top-right corner, not to this column */
+        padding-right: 64px !important;
+        /* Reserve room for the price so title/description never run under it */
         box-sizing: border-box !important;
         min-height: 80px !important;
         /* Matches image height to prevent actions overlapping it */
@@ -705,7 +707,7 @@
     }
 
     .menu-parent .menu-info {
-        padding-right: 45px !important;
+        padding-right: 60px !important;
         min-height: 70px !important;
         /* Matches 70px image height on extra-small screens */
     }
