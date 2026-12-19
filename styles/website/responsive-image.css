@@ -1,0 +1,9 @@
+/* <picture> must not introduce a box: the <img> keeps behaving as the parent's direct child. */
+picture.rimg-pic { display: contents; }
+/* Shimmer until the image has loaded (data-loaded is set from onLoad/onError). */
+.rimg:not([data-loaded]) {
+  background: linear-gradient(90deg, #ece8e2 25%, #f6f3ee 40%, #ece8e2 60%) 0 0 / 300% 100%;
+  animation: rimg-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes rimg-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .rimg:not([data-loaded]) { animation: none; } }

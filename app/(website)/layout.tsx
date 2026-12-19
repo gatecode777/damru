@@ -13,9 +13,16 @@ import "@/styles/website/header.css";
 import "@/styles/website/style.css";
 import "@/styles/website/footer.css";
 
-// Render every public website route on the server for each request. Interactive
-// components are still hydrated in the browser after their initial SSR HTML.
-export const dynamic = "force-dynamic";
+// ISR instead of force-dynamic: public pages are served from the static cache and refreshed
+// at most every 5 minutes (same window as getSettings, so maintenance mode still propagates).
+// Routes that read searchParams/cookies (menu, blog list, profile) remain dynamic on their own.
+export const revalidate = 300;
+
+const EXTERNAL_CSS = [
+  "https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Poppins:wght@300;400;500;600&display=swap",
+  "https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css",
+  "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css",
+];
 
 export const metadata: Metadata = {
   title: {
@@ -57,21 +64,14 @@ export default async function WebsiteLayout({ children }: { children: React.Reac
       <Suspense fallback={null}>
         <TopNavigationProgress />
       </Suspense>
-      {/* Fonts & icon libraries */}
+      {/* Fonts & icon libraries: injected by script so they never block first paint
+          (a <link rel="stylesheet"> here is render-blocking and chains to 3 CDNs). */}
       <link rel="preconnect" href="https://fonts.googleapis.com" />
       <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-      <link
-        href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Poppins:wght@300;400;500;600&display=swap"
-        rel="stylesheet"
-      />
-      <link
-        href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css"
-        rel="stylesheet"
-      />
-      <link
-        rel="stylesheet"
-        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css"
-      />
+      <script dangerouslySetInnerHTML={{ __html: `${JSON.stringify(EXTERNAL_CSS)}.forEach(function(h){var l=document.createElement("link");l.rel="stylesheet";l.href=h;document.head.appendChild(l)})` }} />
+      <noscript>
+        {EXTERNAL_CSS.map(href => <link key={href} rel="stylesheet" href={href} />)}
+      </noscript>
 
       {/* Header */}
       <CartProvider>

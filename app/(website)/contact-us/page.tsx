@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "@/styles/website/contactus.css";
 import ReservationForm from "../ReservationForm";
+import ResponsiveImage from "@/components/website/ResponsiveImage";
 
 export const metadata: Metadata = {
   title: "Contact Us | Damru By Namo",
@@ -48,8 +49,8 @@ export default function ContactUsPage() {
         <div className="info-container">
           <div className="info-row">
             <div className="info-img-col">
-              <img src="/assets/images/contactflower.png" alt="" className="orange-art-deco" />
-              <img src="/assets/images/contact1.png" alt="Contact" className="main-info-img" />
+              <ResponsiveImage src="/assets/images/contactflower.png" alt="" className="orange-art-deco" sizes="(max-width: 768px) 100vw, 50vw" />
+              <ResponsiveImage src="/assets/images/contact1.png" alt="Contact" className="main-info-img" sizes="(max-width: 768px) 100vw, 50vw" />
             </div>
             <div className="info-text-col">
               <p>
@@ -63,7 +64,7 @@ export default function ContactUsPage() {
 
           <div className="info-row reverse">
             <div className="info-img-col">
-              <img src="/assets/images/contact2.png" alt="Location" className="main-info-img" />
+              <ResponsiveImage src="/assets/images/contact2.png" alt="Location" className="main-info-img" sizes="(max-width: 768px) 100vw, 50vw" />
             </div>
             <div className="info-text-col">
               <h3>We are located in Vinayak sarovar, Plot No. A-96, Patrakar Colony Rd, Sheer Sagar Patarkar Colony, Choraha, Mansarovar, Jaipur, Rajasthan 302020</h3>

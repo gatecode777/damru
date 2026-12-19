@@ -1,5 +1,6 @@
 "use client";
 
+import { CartDrawerSkeleton } from "@/components/website/Skeletons";
 import "@/styles/website/cart.css";
 import { useState, useEffect } from "react";
 import Link from "next/link";
@@ -208,9 +209,7 @@ export default function CartPage() {
   if (loading) {
     return (
       <div className="cart-page-section">
-        <div style={{ textAlign: "center", padding: "80px 20px", fontFamily: "Poppins, sans-serif", color: "#aaa" }}>
-          Loading cart...
-        </div>
+        <CartDrawerSkeleton />
       </div>
     );
   }

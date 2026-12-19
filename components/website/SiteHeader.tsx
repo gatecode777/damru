@@ -49,6 +49,7 @@ async function apiPost(path: string, body: object) {
 
 // ── Isolated OTP input — own state so parent re-renders don't affect it ────────
 import { forwardRef, useImperativeHandle } from "react";
+import { fetchMe } from "@/lib/fetchMe";
 
 const OtpBoxes = forwardRef<{ getCode: () => string }, object>(function OtpBoxes(_, ref) {
   const [digits, setDigits] = useState(["", "", "", "", "", ""]);
@@ -221,7 +222,7 @@ export default function Header() {
 
   // ── Added: fetch session on mount + listen for updates ────────
   useEffect(() => {
-    fetch("/api/user/me")
+    fetchMe()
       .then(r => r.json())
       .then(d => {
         setUser(d.user || null);

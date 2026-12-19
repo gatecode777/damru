@@ -1,5 +1,6 @@
 "use client";
 
+import { OrderTrackingSkeleton } from "@/components/website/Skeletons";
 import "@/styles/website/myprofile.css";
 import "@/styles/website/rewards.css";
 import { fmtDate, fmtDateFull, fmtDateTime, todayISO } from "@/lib/formatDate";
@@ -1005,7 +1006,7 @@ function MyProfileContent() {
                     <div className="profile__order-bottom"><span className="profile__order-total">Total ₹{o.total}/-</span><span className="profile__view-order" onClick={()=>{switchSection("orders");setViewOrder(o);}}>View Order</span></div>
                   </div>
                 ))}
-                {!ordersLoaded&&<p style={{fontSize:13,color:"#aaa",fontFamily:"Poppins,sans-serif"}}>Loading…</p>}
+                {!ordersLoaded&&<OrderTrackingSkeleton />}
                 {ordersLoaded&&orders.length===0&&<p style={{fontSize:13,color:"#aaa",fontFamily:"Poppins,sans-serif"}}>No orders yet.</p>}
               </div>
               <div className="profile__overview-card">

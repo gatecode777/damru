@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "seed": "npx tsx scripts/seed.ts",
-    "test": "tsx scripts/run-tests.ts"
+    "test": "tsx scripts/run-tests.ts",
+    "optimize:images": "node scripts/optimize-images.mjs"
   },
   "dependencies": {
     "@types/bcryptjs": "^2.4.6",
@@ -35,6 +36,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.2.4",
     "mongodb-memory-server": "^11.3.0",
+    "sharp": "0.34.5",
     "tsx": "^4.21.0",
     "typescript": "^5"
   }

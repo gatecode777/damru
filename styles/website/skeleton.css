@@ -1,0 +1,19 @@
+/* Shimmer placeholders. Real layout classes are reused by the skeleton components so
+   the swap to real content causes no layout shift. */
+.sk {
+  display: block;
+  background: linear-gradient(90deg, #ece8e2 25%, #f6f3ee 40%, #ece8e2 60%);
+  background-size: 300% 100%;
+  animation: sk-shimmer 1.4s ease-in-out infinite;
+  border-radius: 8px;
+}
+@keyframes sk-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
+
+.sk-hero-content { display: flex; flex-direction: column; align-items: center; gap: 16px; width: min(90%, 640px); margin: 0 auto; }
+.sk-pill-row { display: flex; gap: 12px; }
+.sk-menu-info { display: flex; flex-direction: column; gap: 14px; }
+.sk-menu-img { width: 100%; aspect-ratio: 1 / 1; border-radius: 12px; }
+.sk-row { display: flex; gap: 14px; align-items: center; padding: 14px 0; }
+.sk-stack { display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.sk-page { max-width: 900px; margin: 0 auto; padding: 24px 16px; }

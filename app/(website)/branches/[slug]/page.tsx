@@ -37,6 +37,9 @@ interface BranchPageData {
   ctaSubtitle?: string;
 }
 
+// No pre-built slugs: each branch page is rendered on first hit, then cached (layout revalidate).
+export function generateStaticParams() { return []; }
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   try {

@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
+import { fetchMe } from "@/lib/fetchMe";
 
 export interface CartItem {
   // For DB-backed cart: menuItemId is the MongoDB _id of the MenuItem
@@ -42,7 +43,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const refreshCartState = useCallback(async () => {
     try {
       // Check if user is logged in
-      const meRes = await fetch("/api/user/me");
+      const meRes = await fetchMe();
       const meData = await meRes.json();
       const loggedIn = !!meData.user;
       setIsLoggedIn(loggedIn);
