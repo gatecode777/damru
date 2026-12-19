@@ -9,6 +9,7 @@ import Branch from "@/models/Branch";
 import { invalidateEarnRuleCache, validateEarnRule } from "@/lib/rewards/earnRules";
 import { auditView, conflictAfterWrite, currentAdminId, fillDishRuleIdentity, findActiveConflict, findMissingReferences } from "@/lib/rewards/earnRuleAdmin";
 import { loadDishRewardRows, type DishRewardFilters } from "@/lib/rewards/dishRewards";
+import { revalidateTag } from "next/cache";
 
 // GET /api/admin/rewards/earn-rules?type=&status=&withOptions=1
 // GET /api/admin/rewards/earn-rules?view=dishes&q=&category=&branch=&status=active|inactive&configured=yes|no&sort=name|reward_desc|reward_asc&page=&limit=
@@ -108,6 +109,7 @@ export async function POST(req: NextRequest) {
       }
     }
     invalidateEarnRuleCache();
+    revalidateTag("earn-rules", { expire: 0 }); // menu badges live in the Data Cache
     await logAdminAction("earn_rule_created", { targetType: "EarnRule", targetId: String(rule._id), details: { after: auditView({ ...values, version: 1 }) } });
     return NextResponse.json({ rule: JSON.parse(JSON.stringify(rule)) }, { status: 201 });
   } catch (err) {

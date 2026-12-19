@@ -6,6 +6,7 @@ import { logAdminAction } from "@/lib/auditLog";
 import EarnRule, { EARN_RULE_STATUSES, type EarnRuleStatus } from "@/models/EarnRule";
 import { invalidateEarnRuleCache, toEarnRuleInput, validateEarnRule, type EarnRuleValues } from "@/lib/rewards/earnRules";
 import { auditView, conflictAfterWrite, currentAdminId, findActiveConflict, findMissingReferences, getRuleVersionHistory } from "@/lib/rewards/earnRuleAdmin";
+import { revalidateTag } from "next/cache";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -46,11 +47,13 @@ async function saveVersioned(id: string, expectedVersion: number, values: EarnRu
       const fallback = before.status === "ACTIVE" ? "PAUSED" : before.status;
       await EarnRule.updateOne({ _id: id }, { $set: { status: fallback }, $inc: { version: 1 } });
       invalidateEarnRuleCache();
+    revalidateTag("earn-rules", { expire: 0 }); // menu badges live in the Data Cache
       await logAdminAction(action, { targetType: "EarnRule", targetId: id, details: { before: auditView({ ...before, version: expectedVersion }), after: auditView({ ...values, status: fallback, version: updated.version + 1 }), note: "Activation lost a race; not active." } });
       return NextResponse.json({ error: `${raced} The rule was saved but is not active.` }, { status: 409 });
     }
   }
   invalidateEarnRuleCache();
+    revalidateTag("earn-rules", { expire: 0 }); // menu badges live in the Data Cache
   await logAdminAction(action, {
     targetType: "EarnRule",
     targetId: id,
