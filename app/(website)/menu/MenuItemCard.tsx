@@ -163,20 +163,22 @@ export default function MenuItemCard({
   return (
     <>
       {/* ── Card — your original classes, no changes ── */}
-      <div className={`menu-card-m${reverse ? " reverse" : ""}`}>
+      <div className={`menu-card-m${reverse ? " reverse" : ""}${rewardBadge ? " has-reward" : ""}`}>
         <div className="menu-info">
 
           <div className="menu-price-row">
             <div className="menu-line" />
             <span className="menu-price">₹{displayPrice}</span>
+            {rewardBadge && (
+              <span className="menu-price-reward" title={rewardBadge.detailLabel ?? rewardBadge.label}>
+                <span aria-hidden="true">🪙</span>
+                <span className="rw-full">{rewardBadge.label}</span>
+                <span className="rw-short" aria-hidden="true">{rewardBadge.shortLabel ?? rewardBadge.label}</span>
+              </span>
+            )}
           </div>
 
           <h2 className="menu-title-m">{name}</h2>
-          {rewardBadge && (
-            <span className="menu-reward-badge">
-              <span aria-hidden="true">🪙</span> {rewardBadge.label}
-            </span>
-          )}
           <p className="menu-desc">{description}</p>
 
           <div className="menu-actions">
