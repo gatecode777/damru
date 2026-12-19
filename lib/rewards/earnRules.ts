@@ -3,6 +3,7 @@
  * Validation/conflict helpers are pure (unit-tested); loaders are cached.
  */
 import mongoose from "mongoose";
+import { unstable_cache } from "next/cache";
 import { connectDB } from "@/lib/mongodb";
 import EarnRule, {
   BASE_REWARD_BEHAVIORS, DEFAULT_ITEM_REWARD_BASIS, EARN_RULE_BASES, EARN_RULE_STATUSES, EARN_RULE_TYPES, EARN_TIER_MODES,
@@ -111,9 +112,16 @@ export function buildRewardBadges(
   return badges;
 }
 
+// Menu-only, cross-instance copy of the active rules (Data Cache): a cold serverless instance can
+// then render /api/menu without opening a Mongo connection. Money paths keep using
+// getActiveEarnRules(). Admin edits call revalidateTag("earn-rules"); otherwise at most 30s stale.
+const getBadgeRules = unstable_cache(() => getActiveEarnRules(), ["earn-rules-badges"], { revalidate: 30, tags: ["earn-rules"] });
+
 export async function getRewardBadges(items: { _id: string; category: string }[]): Promise<Map<string, RewardBadge>> {
   try {
-    return buildRewardBadges(await getActiveEarnRules(), items);
+    // The Data Cache stores JSON, so Date fields come back as ISO strings — revive them.
+    const rules = (await getBadgeRules()).map(r => ({ ...r, startsAt: r.startsAt && new Date(r.startsAt), endsAt: r.endsAt && new Date(r.endsAt) }));
+    return buildRewardBadges(rules, items);
   } catch (err) {
     // A badge is decoration — never fail the menu because rules couldn't load.
     console.error("[earnRules] reward badges unavailable:", err);
