@@ -158,7 +158,18 @@ export default function Header() {
   const [userLoading, setUserLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  // Which input the message belongs to (an input id, or a "*-form" slot above the button).
+  const [errField, setErrField] = useState("");
   const [okMsg, setOkMsg] = useState("");
+  const clearErr = () => { setErr(""); setErrField(""); };
+  const fail = (field: string, message: string) => {
+    setErr(message); setErrField(field);
+    setTimeout(() => document.getElementById(field)?.focus(), 0);
+  };
+  const hasErr = (f: string) => (errField === f && err ? " has-error" : "");
+  const fieldErr = (f: string) => errField === f && err
+    ? <p className="auth-field-error" role="alert"><i className="ri-error-warning-line" aria-hidden="true" /> {err}</p>
+    : null;
 
   // form fields
   const [loginEmail, setLoginEmail] = useState("");
@@ -434,9 +445,15 @@ export default function Header() {
     setNotifOpen(false);
     setIsMenuOpen(!isMenuOpen);
   };
+  // The modal must always (re)open on the login screen: a forgot-password / OTP / reset step
+  // (and the email typed there) must not survive closing it.
+  const resetAuthScreen = () => {
+    setActiveScreen("login"); clearErr(); setOkMsg("");
+    setForgotEmail(""); setIsOtpSent(false); setOtpToken(""); setResetToken(""); setNewPw(""); setNewPwConf("");
+  };
   const toggleAuth = () => {
     setIsAuthOpen(current => user ? false : !current);
-    setErr(""); setOkMsg("");
+    resetAuthScreen();
   };
 
   const handleSearchOpen = () => {
@@ -456,12 +473,13 @@ export default function Header() {
 
   // ── Added: API actions ────────────────────────────────────────
   async function handleLogin() {
-    if (!loginEmail || !loginPw) { setErr("Please fill all fields."); return; }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(loginEmail.trim())) { setErr("Please enter a valid email address."); return; }
-    setBusy(true); setErr("");
+    if (!loginEmail.trim()) { fail("login-email", "Please enter your email address."); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(loginEmail.trim())) { fail("login-email", "Please enter a valid email address."); return; }
+    if (!loginPw) { fail("login-password", "Please enter your password."); return; }
+    setBusy(true); clearErr();
     const d = await apiPost("/api/user/login", { email: loginEmail, password: loginPw });
     setBusy(false);
-    if (d.error) { const message=getUserResponseError({status:d._status},d,"Please check your email and password.");setErr(message);toast.error("Login failed",message,{id:"auth-login"});return; }
+    if (d.error) { const message=getUserResponseError({status:d._status},d,"Please check your email and password.");fail(d._status === 401 ? "login-password" : "login-form", message);toast.error("Login failed",message,{id:"auth-login"});return; }
     setUser(d.user);
     writeProfileSessionUser(d.user);
     setIsAuthOpen(false);
@@ -473,15 +491,17 @@ export default function Header() {
   }
 
   async function handleRegister() {
-    if (!regName || !regEmail || !regPw) { setErr("Fill all required fields."); return; }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(regEmail.trim())) { setErr("Please enter a valid email address."); return; }
-    if (regPhone && !/^[6-9]\d{9}$/.test(regPhone.trim())) { setErr("Please enter a valid 10-digit phone number."); return; }
-    if (regPw !== regConfirm) { setErr("Passwords don't match."); return; }
-    if (regPw.length < 6) { setErr("Password min 6 characters."); return; }
-    setBusy(true); setErr("");
+    if (!regName.trim()) { fail("reg-name", "Please enter your full name."); return; }
+    if (regPhone && !/^[6-9]\d{9}$/.test(regPhone.trim())) { fail("reg-phone", "Please enter a valid 10-digit phone number."); return; }
+    if (!regEmail.trim()) { fail("reg-email", "Please enter your email address."); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(regEmail.trim())) { fail("reg-email", "Please enter a valid email address."); return; }
+    if (!regPw) { fail("reg-password", "Please enter a password."); return; }
+    if (regPw.length < 6) { fail("reg-password", "Password min 6 characters."); return; }
+    if (regPw !== regConfirm) { fail("reg-confirm", "Passwords don't match."); return; }
+    setBusy(true); clearErr();
     const d = await apiPost("/api/user/register", { name: regName, email: regEmail, phone: regPhone, password: regPw, referralCode: regReferralCode.trim() || undefined });
     setBusy(false);
-    if (d.error) { const message=getUserResponseError({status:d._status},d,"Unable to create your account.");setErr(message);toast.error("Registration failed",message,{id:"auth-register"});return; }
+    if (d.error) { const message=getUserResponseError({status:d._status},d,"Unable to create your account.");fail("reg-form", message);toast.error("Registration failed",message,{id:"auth-register"});return; }
     setUser(d.user);
     writeProfileSessionUser(d.user);
     setIsAuthOpen(false);
@@ -493,13 +513,13 @@ export default function Header() {
   }
 
   async function handleSendOtp() {
-    if (!forgotEmail) { setErr("Enter your email address."); return; }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(forgotEmail.trim())) { setErr("Please enter a valid email address."); return; }
-    setBusy(true); setErr("");
+    if (!forgotEmail.trim()) { fail("forgot-email", "Enter your email address."); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(forgotEmail.trim())) { fail("forgot-email", "Please enter a valid email address."); return; }
+    setBusy(true); clearErr();
     setActiveScreen("otp");
     const d = await apiPost("/api/user/send-otp", { email: forgotEmail });
     setBusy(false);
-    if (d.error) { const message=getUserResponseError({status:d._status},d,"Unable to send OTP.");setErr(message);setActiveScreen("forgot");toast.error("OTP not sent",message,{id:"auth-send-otp"});return; }
+    if (d.error) { const message=getUserResponseError({status:d._status},d,"Unable to send OTP.");setActiveScreen("forgot");fail("forgot-email", message);toast.error("OTP not sent",message,{id:"auth-send-otp"});return; }
     setOtpToken(d.otpToken);
     setOkMsg("OTP sent! Check your inbox.");
     toast.info("OTP sent", "Check your email inbox for the verification code.", { id: "auth-send-otp" });
@@ -508,11 +528,11 @@ export default function Header() {
 
   async function handleVerifyOtp() {
     const code = otpRef.current?.getCode() ?? "";
-    if (code.length < 6 || code.replace(/\d/g, "").length > 0) { setErr("Enter all 6 digits."); return; }
-    setBusy(true); setErr("");
+    if (code.length < 6 || code.replace(/\d/g, "").length > 0) { fail("otp-code", "Enter all 6 digits."); return; }
+    setBusy(true); clearErr();
     const d = await apiPost("/api/user/verify-otp", { otpToken, otp: code });
     setBusy(false);
-    if (d.error) { const message=getUserResponseError({status:d._status},d,"Unable to verify OTP.");setErr(message);toast.error("OTP verification failed",message,{id:"auth-verify-otp"});return; }
+    if (d.error) { const message=getUserResponseError({status:d._status},d,"Unable to verify OTP.");fail("otp-code", message);toast.error("OTP verification failed",message,{id:"auth-verify-otp"});return; }
     setResetToken(d.resetToken);
     setOkMsg("OTP verified! Set your new password.");
     toast.success("OTP verified", "You can now set a new password.", { id: "auth-verify-otp" });
@@ -520,16 +540,16 @@ export default function Header() {
   }
 
   async function handleResetPassword() {
-    if (!newPw) { setErr("Enter new password."); return; }
-    if (newPw.length < 6) { setErr("Min 6 characters."); return; }
-    if (newPw !== newPwConf) { setErr("Passwords don't match."); return; }
-    setBusy(true); setErr("");
+    if (!newPw) { fail("reset-pw", "Enter new password."); return; }
+    if (newPw.length < 6) { fail("reset-pw", "Min 6 characters."); return; }
+    if (newPw !== newPwConf) { fail("reset-confirm", "Passwords don't match."); return; }
+    setBusy(true); clearErr();
     const d = await apiPost("/api/user/reset-password", { resetToken, password: newPw });
     setBusy(false);
-    if (d.error) { const message=getUserResponseError({status:d._status},d,"Unable to reset password.");setErr(message);toast.error("Password not changed",message,{id:"auth-reset-password"});return; }
+    if (d.error) { const message=getUserResponseError({status:d._status},d,"Unable to reset password.");fail("reset-form", message);toast.error("Password not changed",message,{id:"auth-reset-password"});return; }
     setOkMsg("Password reset successfully! You can now log in.");
     toast.success("Password changed", "You can now sign in with your new password.", { id: "auth-reset-password" });
-    setTimeout(() => { setActiveScreen("login"); setErr(""); setOkMsg(""); }, 2000);
+    setTimeout(() => { setActiveScreen("login"); clearErr(); setOkMsg(""); }, 2000);
   }
 
   async function handleLogout() {
@@ -999,7 +1019,7 @@ export default function Header() {
                   )}
                 </div>
               ) : (
-                <button className="overlay-account-cta" onClick={() => { setIsMenuOpen(false); setIsAuthOpen(true); }}>
+                <button className="overlay-account-cta" onClick={() => { setIsMenuOpen(false); resetAuthScreen(); setIsAuthOpen(true); }}>
                   <span><i className="ri-user-3-line"></i> Login / Sign Up</span>
                   <i className="ri-arrow-right-s-line"></i>
                 </button>
@@ -1082,74 +1102,82 @@ export default function Header() {
 
       {/* Auth modal — your original structure, with working handlers */}
       <div className={`auth-overlay ${isAuthOpen && !user ? "active" : ""}`} id="authOverlay">
-        <div className="auth-modal" id="authModal">
+        <div className="auth-modal" id="authModal" onInput={() => errField && clearErr()}>
           <button className="auth-close" id="authClose" onClick={toggleAuth}>✕</button>
 
-          {err && <div style={{ background: "#fef2f2", border: "1px solid #fecaca", color: "#dc2626", padding: "10px 14px", borderRadius: 8, marginBottom: 14, fontSize: "0.85rem", fontFamily: "Poppins, sans-serif" }}>⚠ {err}</div>}
+          {err && !errField && <div style={{ background: "#fef2f2", border: "1px solid #fecaca", color: "#dc2626", padding: "10px 14px", borderRadius: 8, marginBottom: 14, fontSize: "0.85rem", fontFamily: "Poppins, sans-serif" }}>⚠ {err}</div>}
           {okMsg && <div style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", color: "#16a34a", padding: "10px 14px", borderRadius: 8, marginBottom: 14, fontSize: "0.85rem", fontFamily: "Poppins, sans-serif" }}>✓ {okMsg}</div>}
 
           {/* LOGIN */}
           <div className={`auth-screen ${activeScreen === "login" ? "active" : ""}`} id="screen-login">
             <h2 className="auth-title">Log In !</h2>
-            <div className="auth-field">
+            <div className={`auth-field${hasErr("login-email")}`}>
               <span className="auth-field-icon"><i className="ri-mail-line"></i></span>
-              <input type="email" placeholder="Email Address" id="login-email"
+              <input type="email" placeholder="Email Address" id="login-email" aria-invalid={errField === "login-email"}
                 value={loginEmail} onChange={e => setLoginEmail(e.target.value)}
                 onKeyDown={e => e.key === "Enter" && handleLogin()} />
             </div>
-            <div className="auth-field">
+            {fieldErr("login-email")}
+            <div className={`auth-field${hasErr("login-password")}`}>
               <span className="auth-field-icon"><i className="ri-shield-keyhole-line"></i></span>
-              <input type={showPassword.login ? "text" : "password"} placeholder="Password" id="login-password"
+              <input type={showPassword.login ? "text" : "password"} placeholder="Password" id="login-password" aria-invalid={errField === "login-password"}
                 value={loginPw} onChange={e => setLoginPw(e.target.value)}
                 onKeyDown={e => e.key === "Enter" && handleLogin()} />
               <button className="toggle-pass" onClick={() => setShowPassword({ ...showPassword, login: !showPassword.login })}>
                 <i className={showPassword.login ? "ri-eye-line" : "ri-eye-off-line"}></i>
               </button>
             </div>
+            {fieldErr("login-password")}
             <div className="auth-forgot-wrap">
-              <button className="auth-link" id="goForgot" onClick={() => { setErr(""); setOkMsg(""); setActiveScreen("forgot"); }}>Forget Password ?</button>
+              <button className="auth-link" id="goForgot" onClick={() => { clearErr(); setOkMsg(""); setActiveScreen("forgot"); }}>Forget Password ?</button>
             </div>
+            {fieldErr("login-form")}
             <button className="auth-btn" id="loginBtn" onClick={handleLogin} disabled={busy}>
               {busy ? "Logging in…" : "Log in"}
             </button>
             <p className="auth-switch">Don&apos;t have an account ?{" "}
-              <button className="auth-link orange" id="goRegister" onClick={() => { setErr(""); setOkMsg(""); setActiveScreen("register"); }}>Sign Up</button>
+              <button className="auth-link orange" id="goRegister" onClick={() => { clearErr(); setOkMsg(""); setActiveScreen("register"); }}>Sign Up</button>
             </p>
           </div>
 
           {/* REGISTER */}
           <div className={`auth-screen ${activeScreen === "register" ? "active" : ""}`} id="screen-register">
             <h2 className="auth-title">Registration !</h2>
-            <div className="auth-field">
+            <div className={`auth-field${hasErr("reg-name")}`}>
               <span className="auth-field-icon"><i className="ri-user-3-line"></i></span>
-              <input type="text" placeholder="Full Name" value={regName} onChange={e => setRegName(e.target.value)} />
+              <input type="text" id="reg-name" aria-invalid={errField === "reg-name"} placeholder="Full Name" value={regName} onChange={e => setRegName(e.target.value)} />
             </div>
-            <div className="auth-field">
+            {fieldErr("reg-name")}
+            <div className={`auth-field${hasErr("reg-phone")}`}>
               <span className="auth-field-icon"><i className="ri-phone-line"></i></span>
-              <input type="tel" placeholder="Contact Number (10 digits)" value={regPhone}
+              <input type="tel" id="reg-phone" aria-invalid={errField === "reg-phone"} placeholder="Contact Number (10 digits)" value={regPhone}
                 maxLength={10}
                 onChange={e => setRegPhone(e.target.value.replace(/\D/g, "").slice(0, 10))} />
             </div>
-            <div className="auth-field">
+            {fieldErr("reg-phone")}
+            <div className={`auth-field${hasErr("reg-email")}`}>
               <span className="auth-field-icon"><i className="ri-mail-line"></i></span>
-              <input type="email" placeholder="Email Address" value={regEmail} onChange={e => setRegEmail(e.target.value)} />
+              <input type="email" id="reg-email" aria-invalid={errField === "reg-email"} placeholder="Email Address" value={regEmail} onChange={e => setRegEmail(e.target.value)} />
             </div>
-            <div className="auth-field">
+            {fieldErr("reg-email")}
+            <div className={`auth-field${hasErr("reg-password")}`}>
               <span className="auth-field-icon"><i className="ri-shield-keyhole-line"></i></span>
-              <input type={showPassword.register ? "text" : "password"} placeholder="Password" id="reg-password"
+              <input type={showPassword.register ? "text" : "password"} placeholder="Password" id="reg-password" aria-invalid={errField === "reg-password"}
                 value={regPw} onChange={e => setRegPw(e.target.value)} />
               <button className="toggle-pass" onClick={() => setShowPassword({ ...showPassword, register: !showPassword.register })}>
                 <i className={showPassword.register ? "ri-eye-line" : "ri-eye-off-line"}></i>
               </button>
             </div>
-            <div className="auth-field">
+            {fieldErr("reg-password")}
+            <div className={`auth-field${hasErr("reg-confirm")}`}>
               <span className="auth-field-icon"><i className="ri-shield-keyhole-line"></i></span>
-              <input type={showPassword.confirm ? "text" : "password"} placeholder="Confirm Password" id="reg-confirm"
+              <input type={showPassword.confirm ? "text" : "password"} placeholder="Confirm Password" id="reg-confirm" aria-invalid={errField === "reg-confirm"}
                 value={regConfirm} onChange={e => setRegConfirm(e.target.value)} />
               <button className="toggle-pass" onClick={() => setShowPassword({ ...showPassword, confirm: !showPassword.confirm })}>
                 <i className={showPassword.confirm ? "ri-eye-line" : "ri-eye-off-line"}></i>
               </button>
             </div>
+            {fieldErr("reg-confirm")}
 
             {showReferralField ? (
               <div className="auth-field">
@@ -1164,12 +1192,13 @@ export default function Header() {
               </button>
             )}
 
+            {fieldErr("reg-form")}
             <p className="auth-terms">By signing below, you agree to the <Link href="#">terms of use</Link> and <Link href="#">privacy notice</Link></p>
             <button className="auth-btn" onClick={handleRegister} disabled={busy}>
               {busy ? "Registering…" : "Register"}
             </button>
             <p className="auth-switch">
-              <button className="auth-link orange" id="goLogin" onClick={() => { setErr(""); setOkMsg(""); setActiveScreen("login"); }}>← Back to Login Page</button>
+              <button className="auth-link orange" id="goLogin" onClick={() => { clearErr(); setOkMsg(""); setActiveScreen("login"); }}>← Back to Login Page</button>
             </p>
           </div>
 
@@ -1177,12 +1206,13 @@ export default function Header() {
           <div className={`auth-screen ${activeScreen === "forgot" ? "active" : ""}`} id="screen-forgot">
             <h2 className="auth-title">Forgot Password !</h2>
             <p className="auth-desc">Please enter your email address below you will receive OTP on your email address.</p>
-            <div className="auth-field">
+            <div className={`auth-field${hasErr("forgot-email")}`}>
               <span className="auth-field-icon"><i className="ri-mail-line"></i></span>
-              <input type="email" placeholder="Email Address" id="forgot-email"
+              <input type="email" placeholder="Email Address" id="forgot-email" aria-invalid={errField === "forgot-email"}
                 value={forgotEmail} onChange={e => setForgotEmail(e.target.value)}
                 onKeyDown={e => e.key === "Enter" && handleSendOtp()} />
             </div>
+            {fieldErr("forgot-email")}
             <button className="auth-btn" id="forgotBtn" onClick={handleSendOtp} disabled={busy}>
               {busy ? "Sending OTP…" : "Continue"}
             </button>
@@ -1193,6 +1223,7 @@ export default function Header() {
             <h2 className="auth-title">Verify OTP</h2>
             <p className="auth-desc">Please enter OTP sent to <strong>{forgotEmail}</strong></p>
             <OtpBoxes ref={otpRef} />
+            {fieldErr("otp-code")}
             <p className="otp-timer">
               {busy
                 ? <>Sending OTP to your email…</>
@@ -1210,22 +1241,25 @@ export default function Header() {
           <div className={`auth-screen ${activeScreen === "reset" ? "active" : ""}`} id="screen-reset">
             <h2 className="auth-title">New Password</h2>
             <p className="auth-desc">Enter your new password below.</p>
-            <div className="auth-field">
+            <div className={`auth-field${hasErr("reset-pw")}`}>
               <span className="auth-field-icon"><i className="ri-shield-keyhole-line"></i></span>
-              <input type={showNewPw ? "text" : "password"} placeholder="New Password"
+              <input type={showNewPw ? "text" : "password"} id="reset-pw" aria-invalid={errField === "reset-pw"} placeholder="New Password"
                 value={newPw} onChange={e => setNewPw(e.target.value)} />
               <button className="toggle-pass" onClick={() => setShowNewPw(v => !v)}>
                 <i className={showNewPw ? "ri-eye-line" : "ri-eye-off-line"}></i>
               </button>
             </div>
-            <div className="auth-field">
+            {fieldErr("reset-pw")}
+            <div className={`auth-field${hasErr("reset-confirm")}`}>
               <span className="auth-field-icon"><i className="ri-shield-keyhole-line"></i></span>
-              <input type={showNewConf ? "text" : "password"} placeholder="Confirm New Password"
+              <input type={showNewConf ? "text" : "password"} id="reset-confirm" aria-invalid={errField === "reset-confirm"} placeholder="Confirm New Password"
                 value={newPwConf} onChange={e => setNewPwConf(e.target.value)} />
               <button className="toggle-pass" onClick={() => setShowNewConf(v => !v)}>
                 <i className={showNewConf ? "ri-eye-line" : "ri-eye-off-line"}></i>
               </button>
             </div>
+            {fieldErr("reset-confirm")}
+            {fieldErr("reset-form")}
             <button className="auth-btn" onClick={handleResetPassword} disabled={busy}>
               {busy ? "Saving…" : "Reset Password"}
             </button>
