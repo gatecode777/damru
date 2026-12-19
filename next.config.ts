@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
   },
 
   images: {
+    formats: ["image/avif", "image/webp"],
+    minimumCacheTTL: 60 * 60 * 24 * 30, // optimized variants are cheap to keep; sources rarely change
     remotePatterns: [
       { protocol: "https", hostname: "images.unsplash.com" },
       { protocol: "https", hostname: "i.pravatar.cc" },
@@ -43,11 +45,16 @@ const nextConfig: NextConfig = {
         ? [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" }]
         : []),
     ];
+    // public/ files are served with max-age=0 by default, so every visit revalidated
+    // every image. Filenames are not content-hashed, hence a day + SWR rather than immutable.
+    const staticCache = [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }];
     return [
       {
         source: "/:path*",
         headers: securityHeaders,
       },
+      { source: "/assets/:path*", headers: staticCache },
+      { source: "/js/:path*", headers: staticCache },
     ];
   },
 };

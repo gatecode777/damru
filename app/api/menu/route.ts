@@ -22,9 +22,11 @@ export async function GET() {
     const badges = await getRewardBadges(items);
     return NextResponse.json(
       {
-        categories: categories.map(({ _id, name, slug, description }) => ({ _id, name, slug, description })),
-        items: items.map(({ _id, name, description, image, price, hasVariants, category, isVeg }) => ({
+        categories: categories.map(({ _id, name, slug, description, sortOrder }) => ({ _id, name, slug, description, sortOrder })),
+        items: items.map(({ _id, name, description, image, price, hasVariants, category, isVeg, basePrice, variantType, variants, sortOrder }) => ({
           _id, name, description, image, price, hasVariants, category, isVeg,
+          // Added for the website menu page, which now renders from this endpoint client-side.
+          basePrice, variantType, variants, sortOrder,
           rewardBadge: badges.get(_id) ?? null,
         })),
       },

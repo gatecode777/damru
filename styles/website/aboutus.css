@@ -244,6 +244,7 @@ body {
 .aboutus .deco-art {
   position: absolute;
   width: 180px;
+  height: auto; /* next/image warns if only one dimension is set via CSS */
   z-index: 1;
   opacity: 0.9;
 }

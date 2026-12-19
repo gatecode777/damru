@@ -8,6 +8,8 @@ import MenuItemModel from "@/models/MenuItem";
 import BlogModel from "@/models/Blog";
 import { fmtDate } from "@/lib/formatDate";
 import BranchModel from "@/models/Branch";
+import { getRewardBadges, type RewardBadge } from "@/lib/rewards/earnRules";
+import ResponsiveImage from "@/components/website/ResponsiveImage";
 
 type SpecialFeatureIcon = "quality" | "seasonal" | "fruit";
 type LensCategoryIcon = "cloche" | "soup";
@@ -95,7 +97,7 @@ export const metadata: Metadata = {
 // content go stale for at most 5 minutes instead of indefinitely.
 export default async function HomePage() {
   // ── Fetch Shakes menu items ──────────────────────────────────
-  let shakeItems: { _id: string; name: string; description: string; image: string; basePrice: number }[] = [];
+  let shakeItems: { _id: string; name: string; description: string; image: string; basePrice: number; rewardBadge: RewardBadge | null }[] = [];
   let branches: { _id: string; name: string; slug: string; description: string; cardImage: string; cardAlt: string; contact: string; timing: string }[] = [];
   let blogs: { _id: string; title: string; slug: string; excerpt: string; coverImage: string; author: { name: string; avatar: string }; readTime: number; publishedAt: string; createdAt: string; category?: string }[] = [];
 
@@ -105,15 +107,17 @@ export default async function HomePage() {
     // The Shakes lookup is inherently two dependent steps (find the category, then its
     // items), but it doesn't depend on blogs/branches or vice versa — run all three
     // independent reads in parallel instead of one long sequential chain.
-    const [rawShakeItems, rawBlogs, rawBranches] = await Promise.all([
+    const [rawShakeData, rawBlogs, rawBranches] = await Promise.all([
       (async () => {
         const shakesCat = await CategoryModel.findOne({ name: /shakes?/i, isActive: true }).select("_id").lean() as any;
-        if (!shakesCat) return [];
-        return MenuItemModel.find({ category: shakesCat._id, isActive: true })
+        if (!shakesCat) return { items: [] as any[], badges: new Map<string, RewardBadge>() };
+        const items = (await MenuItemModel.find({ category: shakesCat._id, isActive: true })
           .select("name description image basePrice sortOrder")
           .sort({ sortOrder: 1 })
           .limit(4)
-          .lean() as Promise<any[]>;
+          .lean()) as any[];
+        const badges = await getRewardBadges(items.map(i => ({ _id: String(i._id), category: String(shakesCat._id) })));
+        return { items, badges };
       })(),
       BlogModel.find({ status: "published" })
         .sort({ publishedAt: -1, createdAt: -1 })
@@ -127,9 +131,10 @@ export default async function HomePage() {
         .lean() as Promise<any[]>,
     ]);
 
-    shakeItems = rawShakeItems.map(i => ({
+    shakeItems = rawShakeData.items.map(i => ({
       _id: String(i._id), name: i.name, description: i.description || "",
       image: i.image || "", basePrice: i.basePrice || 0,
+      rewardBadge: rawShakeData.badges.get(String(i._id)) ?? null,
     }));
     blogs = rawBlogs.map(b => ({
       _id: String(b._id), title: b.title, slug: b.slug, excerpt: b.excerpt || "",
@@ -173,7 +178,7 @@ export default async function HomePage() {
                   className={`thumb${n === 1 ? " active" : ""}`}
 
                 >
-                  <img src={`/assets/images/plate${n}.png`} alt={`Dish ${n}`} />
+                  <Image src={`/assets/images/plate${n}.png`} alt={`Dish ${n}`} width={96} height={96} sizes="96px" />
                 </div>
               ))}
             </div>
@@ -192,7 +197,7 @@ export default async function HomePage() {
               <div className="orange-circle" id="wheel">
                 {[1, 2, 3, 4].map((n) => (
                   <div key={n} className={`plate-item p${n}${n === 1 ? " active" : ""}`}>
-                    <img src={`/assets/images/plate${n}.png`} alt={`Plate ${n}`} />
+                    <Image src={`/assets/images/plate${n}.png`} alt={`Plate ${n}`} width={600} height={600} sizes="(max-width: 768px) 70vw, 480px" priority={n === 1} />
                   </div>
                 ))}
               </div>
@@ -210,17 +215,17 @@ export default async function HomePage() {
           <div className="di-col di-left">
             <div className="di-card-wrapper">
               <div className="di-image-card">
-                <img src="/assets/images/dietplan1.jpg" alt="Soup" className="di-base-img" />
+                <ResponsiveImage src="/assets/images/dietplan1.jpg" alt="Soup" className="di-base-img" sizes="(max-width: 768px) 90vw, 50vw" />
                 <div className="di-overlay di-overlay-right">
                   <div className="di-overlay-content">
                     <div className="di-icon">
-                      <img src="/assets/images/soup.png" alt="Soup icon" />
+                      <ResponsiveImage src="/assets/images/soup.png" alt="Soup icon" sizes="128px" />
                     </div>
                     <h3 className="di-card-title">Sweet Corn Soup</h3>
                     <p className="di-card-tags">Fresh • Creamy • Healthy</p>
                     <a href="/menu" className="di-explore-btn">Tap to Explore &rarr;</a>
                   </div>
-                  <img src="/assets/images/chef1.png" alt="Chef" className="di-chef di-chef-right" />
+                  <ResponsiveImage src="/assets/images/chef1.png" alt="Chef" className="di-chef di-chef-right" sizes="(max-width: 768px) 60vw, 400px" />
                 </div>
               </div>
             </div>
@@ -246,17 +251,17 @@ export default async function HomePage() {
             </div>
             <div className="di-card-wrapper">
               <div className="di-image-card">
-                <img src="/assets/images/dietplan2.jpg" alt="Drink" className="di-base-img" />
+                <ResponsiveImage src="/assets/images/dietplan2.jpg" alt="Drink" className="di-base-img" sizes="(max-width: 768px) 90vw, 50vw" />
                 <div className="di-overlay di-overlay-left">
                   <div className="di-overlay-content">
                     <div className="di-icon">
-                      <img src="/assets/images/drink.png" alt="Drink icon" />
+                      <ResponsiveImage src="/assets/images/drink.png" alt="Drink icon" sizes="128px" />
                     </div>
                     <h3 className="di-card-title">Tropical Sunrise</h3>
                     <p className="di-card-tags">Fresh • Fruity • Refreshing</p>
                     <a href="/menu" className="di-explore-btn">Tap to Explore &rarr;</a>
                   </div>
-                  <img src="/assets/images/chef2.png" alt="Chef" className="di-chef di-chef-left" />
+                  <ResponsiveImage src="/assets/images/chef2.png" alt="Chef" className="di-chef di-chef-left" sizes="(max-width: 768px) 60vw, 400px" />
                 </div>
               </div>
             </div>
@@ -267,7 +272,7 @@ export default async function HomePage() {
 
       {/* ── Menu Showcase Section — Dynamic from DB ── */}
       <section className="menu-section">
-        <img src="/assets/images/menuleaf.png" alt="leaf decoration" className="ms-leaf-img" />
+        <ResponsiveImage src="/assets/images/menuleaf.png" alt="leaf decoration" className="ms-leaf-img" sizes="(max-width: 768px) 60vw, 400px" />
         <div className="ms-container">
           <div className="ms-header">
             <h2 className="ms-title">Our Menu</h2>
@@ -286,6 +291,13 @@ export default async function HomePage() {
                       <span className="ms-price">₹{item.basePrice}</span>
                     </div>
                     <h3 className="ms-item-name">{item.name}</h3>
+                    {item.rewardBadge && (
+                      <div className="ms-reward-badge" title={item.rewardBadge.detailLabel || item.rewardBadge.label}>
+                        <span className="ms-reward-badge-icon" aria-hidden="true">🪙</span>
+                        <span className="ms-reward-badge-text">{item.rewardBadge.label}</span>
+                        <span className="ms-reward-badge-sparkle" aria-hidden="true">✨</span>
+                      </div>
+                    )}
                     <p className="ms-item-desc">{item.description}</p>
                     <div className="ms-btn-group">
                       <Link href="/menu" className="ms-order-btn">Order Now</Link>
@@ -293,8 +305,8 @@ export default async function HomePage() {
                   </div>
                   <div className="ms-image-box">
                     {item.image
-                      ? <img src={`/uploads/menu-items/${item.image}`} alt={item.name} />
-                      : <img src="/assets/images/menu1.png" alt={item.name} />
+                      ? <Image src={`/uploads/menu-items/${item.image}`} alt={item.name} width={350} height={350} sizes="(max-width: 768px) 90vw, 330px" />
+                      : <Image src="/assets/images/menu1.png" alt={item.name} width={350} height={350} sizes="(max-width: 768px) 90vw, 330px" />
                     }
                   </div>
                 </div>
@@ -319,7 +331,7 @@ export default async function HomePage() {
                     </div>
                   </div>
                   <div className="ms-image-box">
-                    <img src={`/assets/images/${item.img}.png`} alt={item.name} />
+                    <Image src={`/assets/images/${item.img}.png`} alt={item.name} width={350} height={350} sizes="(max-width: 768px) 90vw, 330px" />
                   </div>
                 </div>
               ))
@@ -423,7 +435,7 @@ export default async function HomePage() {
             ].map((d) => (
               <div key={d.name} className="menu-card bounce-reveal">
                 <div className="food-img-wrapper">
-                  <img src={`/assets/images/${d.img}.png`} alt={d.name} loading="lazy" decoding="async" />
+                  <ResponsiveImage src={`/assets/images/${d.img}.png`} alt={d.name} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw" />
                 </div>
                 <div className="card-content">
                   <div className="bottom-row">
@@ -520,11 +532,11 @@ export default async function HomePage() {
       {/* ── Excellent Cook Section ── */}
       <section className="excellent-cook-section">
         <div className="leaf-container leaf-top">
-          <img src="/assets/images/Leafa.png" alt="leaf" className="leaf-3d-ani" />
+          <ResponsiveImage src="/assets/images/Leafa.png" alt="leaf" className="leaf-3d-ani" sizes="(max-width: 768px) 60vw, 400px" />
         </div>
         <div className="container cook-flex">
           <div className="chef-side">
-            <img src="/assets/images/Excelentcook.png" alt="Excellent Cook" className="chef-static-img" loading="lazy" decoding="async" />
+            <ResponsiveImage src="/assets/images/Excelentcook.png" alt="Excellent Cook" className="chef-static-img" sizes="(max-width: 768px) 60vw, 400px" />
           </div>
           <div className="cook-content">
             <span className="cook-eyebrow">Crafted with care</span>
@@ -546,7 +558,7 @@ export default async function HomePage() {
           </div>
         </div>
         <div className="leaf-container leaf-bottom">
-          <img src="/assets/images/Leafb.png" alt="leaf" className="leaf-3d-ani" />
+          <ResponsiveImage src="/assets/images/Leafb.png" alt="leaf" className="leaf-3d-ani" sizes="(max-width: 768px) 60vw, 400px" />
         </div>
       </section>
 

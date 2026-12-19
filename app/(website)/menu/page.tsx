@@ -1,150 +1,24 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import "@/styles/website/menu.css";
-import { getPublicMenu } from "@/lib/menuData";
 import ReservationForm from "../ReservationForm";
-import MenuClient from "./MenuClient";
-import { verifyTableToken } from "@/lib/tableAuth";
-import { getRewardBadges } from "@/lib/rewards/earnRules";
+import MenuPageClient, { MenuShell } from "./MenuPageClient";
 
-// ── SEO metadata ────────────────────────────────────────────────
-export async function generateMetadata({
-  searchParams,
-}: {
-  searchParams: Promise<{ category?: string; t?: string }>;
-}): Promise<Metadata> {
-  const { category } = await searchParams;
-  const catName = category
-    ? category.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase())
-    : "Our Menu";
+export const metadata: Metadata = {
+  title: "Our Menu | Menu",
+  description: "Explore Our Menu at Damru By Namo — fresh, authentic flavors crafted with passion.",
+};
 
-  return {
-    title: `${catName} | Menu`,
-    description: `Explore ${catName} at Damru By Namo — fresh, authentic flavors crafted with passion.`,
-  };
-}
-
-// ── Types ────────────────────────────────────────────────────────
-interface ICategory {
-  _id: string;
-  name: string;
-  slug: string;
-  description: string;
-  sortOrder: number;
-}
-
-interface IMenuItem {
-  _id: string;
-  name: string;
-  description: string;
-  image?: string;
-  basePrice: number;
-  variantType: string;
-  variants: { label: string; price: number }[];
-  isVeg: boolean;
-  category: string;
-  sortOrder: number;
-  rewardBadge: { damru: number; basis: string; label: string } | null;
-}
-
-// ── Page ─────────────────────────────────────────────────────────
-export default async function MenuPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ category?: string; t?: string }>;
-}) {
-  const { category: catSlug, t: tableToken } = await searchParams;
-
-  // Table-token verification and the menu data fetch are independent — run in parallel
-  // instead of blocking the DB reads on the token check finishing first.
-  let categories: ICategory[] = [];
-  let items: IMenuItem[] = [];
-  let tableDetails: (Awaited<ReturnType<typeof verifyTableToken>> & { token: string }) | null = null;
-  let isTableTokenInvalid = false;
-
-  const [verified, menuData] = await Promise.all([
-    tableToken ? verifyTableToken(tableToken) : Promise.resolve(null),
-    getPublicMenu().catch(err => {
-      console.error("Menu page DB error:", err);
-      return { categories: [], items: [] };
-    }),
-  ]);
-
-  if (tableToken) {
-    if (verified) tableDetails = { ...verified, token: tableToken };
-    else isTableTokenInvalid = true;
-  }
-
-  categories = menuData.categories.map(c => ({
-    _id: c._id,
-    name: c.name,
-    slug: c.slug || "",
-    description: c.description || "",
-    sortOrder: c.sortOrder,
-  }));
-  // Badges come from active earn rules (their own short cache), so a rule change
-  // shows up without waiting for the 5-minute menu cache.
-  const badges = await getRewardBadges(menuData.items);
-  items = menuData.items.map(i => ({
-    _id: i._id,
-    name: i.name,
-    description: i.description || "",
-    image: i.image,
-    basePrice: i.basePrice,
-    variantType: i.variantType,
-    variants: i.variants || [],
-    isVeg: i.isVeg !== false,
-    category: i.category,
-    sortOrder: i.sortOrder,
-    rewardBadge: badges.get(i._id) ?? null,
-  }));
-
-  if (isTableTokenInvalid) {
-    return (
-      <main style={{ minHeight: "80vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#faf9f6", padding: "40px 20px" }}>
-        <div style={{ maxWidth: 460, width: "100%", background: "#fff", border: "1.5px solid #fed7aa", padding: 40, borderRadius: 24, textAlign: "center", boxShadow: "0 10px 30px rgba(234, 88, 12, 0.05)" }}>
-          <div style={{ fontSize: 64, marginBottom: 15 }}>⚠️</div>
-          <h2 style={{ fontFamily: "Syne, sans-serif", fontSize: "1.6rem", fontWeight: 800, color: "#111827", marginBottom: 10 }}>Invalid QR Code</h2>
-          <p style={{ fontFamily: "DM Sans, sans-serif", fontSize: "0.95rem", color: "#4b5563", lineHeight: 1.6, marginBottom: 25 }}>
-            This table QR code link is expired, regenerated, or invalid. Please ask our restaurant staff/waiter for assistance.
-          </p>
-          <a href="/menu" style={{ display: "inline-block", background: "linear-gradient(135deg, #f97316, #ea580c)", color: "#fff", textDecoration: "none", padding: "12px 28px", borderRadius: 30, fontSize: "0.9rem", fontWeight: 600, boxShadow: "0 4px 15px rgba(249, 115, 22, 0.25)" }}>
-            Browse Menu Anyway
-          </a>
-        </div>
-      </main>
-    );
-  }
-
+// Static shell. Menu data, ?category= and the table-QR token (?t=) are resolved client-side
+// (/api/menu is CDN-cached, /api/table-session verifies the token), so no request waits on
+// a cold serverless function + Atlas connection before first paint.
+export default function MenuPage() {
   return (
     <main>
+      <Suspense fallback={<MenuShell />}>
+        <MenuPageClient />
+      </Suspense>
 
-      {/* ── Hero ── */}
-      <section className="menusoup-hero">
-        <div className="souphero-overlay" />
-        <div className="herosoup-content">
-          {tableDetails ? (
-            <>
-              <h1 className="reveal-text">Welcome to Table {tableDetails.tableNumber}</h1>
-              <p className="fade-in-text">Scan successful. Select your dishes and complete checkout to place orders directly to your table.</p>
-            </>
-          ) : (
-            <>
-              <h1 className="reveal-text">Our Delicious Menu</h1>
-              <p className="fade-in-text">Explore a variety of flavors crafted with passion, freshness, and perfection.</p>
-            </>
-          )}
-          <a href="#reservation" className="btn-booksoup floating">Book Your Seat</a>
-        </div>
-      </section>
-
-      {/* ── Interactive Client Menu Filter ── */}
-      <MenuClient
-        categories={categories}
-        items={items}
-        initialActiveCategorySlug={catSlug}
-      />
-
-      {/* ── Reservation ── */}
       <section className="reservation-section" id="reservation">
         <div className="res-container">
           <div style={{ marginBottom: 28 }}>
@@ -154,23 +28,6 @@ export default async function MenuPage({
           <ReservationForm />
         </div>
       </section>
-
-      {/* Embedded Table Session Hydrator in Client */}
-      {tableDetails && (
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              (function() {
-                try {
-                  var tbl = ${JSON.stringify(tableDetails)};
-                  sessionStorage.setItem('dinein_table', JSON.stringify(tbl));
-                  window.dispatchEvent(new Event('dinein-session-updated'));
-                } catch(e) { console.error(e); }
-              })();
-            `
-          }}
-        />
-      )}
     </main>
   );
 }

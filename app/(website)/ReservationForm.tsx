@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useToast } from "@/components/website/Toast";
 import { getUserErrorMessage, getUserResponseError } from "@/lib/getUserErrorMessage";
+import { fetchMe } from "@/lib/fetchMe";
 
 interface User { id: string; name: string; email: string }
 type ModalKind = "date" | "time" | "persons" | null;
@@ -85,7 +86,7 @@ export default function ReservationForm() {
   const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    fetch("/api/user/me")
+    fetchMe()
       .then(r => r.json())
       .then(d => setUser(d.user || null))
       .catch(() => setUser(null))
