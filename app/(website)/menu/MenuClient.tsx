@@ -1,66 +1,24 @@
 "use client";
 
-import { useState, useMemo } from "react";
 import MenuItemCard from "./MenuItemCard";
 import { useCart } from "@/lib/CartContext";
+import type { MenuCategory, MenuItem } from "@/lib/useMenuData";
+import { MenuListSkeleton } from "@/components/website/Skeletons";
 import Link from "next/link";
 
-interface ICategory {
-  _id: string;
-  name: string;
-  slug: string;
-  description: string;
-  sortOrder: number;
-}
-
-interface IMenuItem {
-  _id: string;
-  name: string;
-  description: string;
-  image?: string;
-  basePrice: number;
-  variantType: string;
-  variants: { label: string; price: number }[];
-  isVeg: boolean;
-  category: string;
-  sortOrder: number;
-  rewardBadge?: { damru: number; basis: string; label: string; shortLabel?: string; detailLabel?: string } | null;
-}
-
 interface MenuClientProps {
-  categories: ICategory[];
-  items: IMenuItem[];
-  initialActiveCategorySlug?: string;
+  categories: MenuCategory[];
+  activeCategoryId: string | null;
+  /** Items of the active category; null while that category is still loading. */
+  items: MenuItem[] | null;
+  itemsFailed: boolean;
+  onSelect: (categoryId: string) => void;
 }
 
-export default function MenuClient({
-  categories,
-  items,
-  initialActiveCategorySlug,
-}: MenuClientProps) {
-  const { totalItems, isLoggedIn } = useCart();
-
-  // Find active category based on initial slug, fallback to first category
-  const getInitialActive = () => {
-    if (initialActiveCategorySlug) {
-      const found = categories.find(c => c.slug === initialActiveCategorySlug);
-      if (found) return found;
-    }
-    return categories[0] || null;
-  };
-
-  const [activeCategory, setActiveCategory] = useState<ICategory | null>(getInitialActive);
-
-  const handleCategoryClick = (cat: ICategory) => {
-    if (cat._id === activeCategory?._id) return;
-    setActiveCategory(cat);
-  };
-
-  // Filter items for the active category
-  const filteredItems = useMemo(
-    () => activeCategory ? items.filter(item => item.category === activeCategory._id) : [],
-    [activeCategory, items]
-  );
+export default function MenuClient({ categories, activeCategoryId, items, itemsFailed, onSelect }: MenuClientProps) {
+  const { totalItems } = useCart();
+  const activeCategory = categories.find(c => c._id === activeCategoryId) ?? null;
+  const filteredItems = items ?? [];
 
   return (
     <>
@@ -76,7 +34,7 @@ export default function MenuClient({
               <button
                 type="button"
                 key={cat._id}
-                onClick={() => handleCategoryClick(cat)}
+                onClick={() => cat._id !== activeCategoryId && onSelect(cat._id)}
                 className={`filter-btn${activeCategory?._id === cat._id ? " active" : ""}`}
                 style={{ fontFamily: "inherit" }}
               >
@@ -98,7 +56,14 @@ export default function MenuClient({
       )}
 
       {/* ── Menu items ── */}
-      {filteredItems.length === 0 ? (
+      {items === null ? (
+        itemsFailed ? (
+          <p style={{ textAlign: "center", padding: "60px 20px", fontFamily: "Poppins, sans-serif", color: "#666" }}>
+            Couldn&apos;t load this category.{" "}
+            <button type="button" onClick={() => activeCategoryId && onSelect(activeCategoryId)} style={{ color: "#e67e22", background: "none", border: 0, cursor: "pointer", font: "inherit" }}>Try again</button>
+          </p>
+        ) : <MenuListSkeleton />
+      ) : filteredItems.length === 0 ? (
         <div className="menu-empty" style={{
           textAlign: "center",
           padding: "60px 20px",

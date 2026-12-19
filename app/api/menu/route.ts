@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getPublicMenu } from "@/lib/menuData";
 import { getRewardBadges } from "@/lib/rewards/earnRules";
 
@@ -16,16 +16,22 @@ export async function OPTIONS() {
   return new NextResponse(null, { status: 204, headers: CORS });
 }
 
-export async function GET() {
+// No query: full menu (mobile app). ?category=<id|slug|first>: all categories, but only that
+// category's items (unknown key falls back to the first category); activeCategoryId says which.
+export async function GET(req: NextRequest) {
   try {
     const { categories, items } = await getPublicMenu();
-    const badges = await getRewardBadges(items);
+    const key = req.nextUrl.searchParams.get("category");
+    const active = key ? (categories.find(c => c._id === key || c.slug === key) ?? categories[0]) : undefined;
+    const list = key ? items.filter(i => i.category === active?._id) : items;
+    const badges = await getRewardBadges(list);
     return NextResponse.json(
       {
         categories: categories.map(({ _id, name, slug, description, sortOrder }) => ({ _id, name, slug, description, sortOrder })),
-        items: items.map(({ _id, name, description, image, price, hasVariants, category, isVeg, basePrice, variantType, variants, sortOrder }) => ({
+        ...(key ? { activeCategoryId: active?._id ?? null } : {}),
+        items: list.map(({ _id, name, description, image, price, hasVariants, category, isVeg, basePrice, variantType, variants, sortOrder }) => ({
           _id, name, description, image, price, hasVariants, category, isVeg,
-          // Added for the website menu page, which now renders from this endpoint client-side.
+          // Added for the website menu page, which renders from this endpoint client-side.
           basePrice, variantType, variants, sortOrder,
           rewardBadge: badges.get(_id) ?? null,
         })),
