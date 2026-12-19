@@ -13,9 +13,10 @@ interface MenuClientProps {
   items: MenuItem[] | null;
   itemsFailed: boolean;
   onSelect: (categoryId: string) => void;
+  onPrefetch: (categoryId: string) => void;
 }
 
-export default function MenuClient({ categories, activeCategoryId, items, itemsFailed, onSelect }: MenuClientProps) {
+export default function MenuClient({ categories, activeCategoryId, items, itemsFailed, onSelect, onPrefetch }: MenuClientProps) {
   const { totalItems } = useCart();
   const activeCategory = categories.find(c => c._id === activeCategoryId) ?? null;
   const filteredItems = items ?? [];
@@ -34,6 +35,8 @@ export default function MenuClient({ categories, activeCategoryId, items, itemsF
               <button
                 type="button"
                 key={cat._id}
+                onPointerEnter={() => onPrefetch(cat._id)}
+                onPointerDown={() => onPrefetch(cat._id)}
                 onClick={() => cat._id !== activeCategoryId && onSelect(cat._id)}
                 className={`filter-btn${activeCategory?._id === cat._id ? " active" : ""}`}
                 style={{ fontFamily: "inherit" }}

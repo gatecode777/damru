@@ -115,13 +115,16 @@ export function buildRewardBadges(
 // Menu-only, cross-instance copy of the active rules (Data Cache): a cold serverless instance can
 // then render /api/menu without opening a Mongo connection. Money paths keep using
 // getActiveEarnRules(). Admin edits call revalidateTag("earn-rules"); otherwise at most 30s stale.
-const getBadgeRules = unstable_cache(() => getActiveEarnRules(), ["earn-rules-badges"], { revalidate: 30, tags: ["earn-rules"] });
+const getCachedBadgeRules = unstable_cache(() => getActiveEarnRules(), ["earn-rules-badges"], { revalidate: 30, tags: ["earn-rules"] });
+
+/** Active rules for menu badges (Data Cache copy, Date fields revived from JSON). */
+export async function getBadgeRules(): Promise<EarnRuleInput[]> {
+  return (await getCachedBadgeRules()).map(r => ({ ...r, startsAt: r.startsAt && new Date(r.startsAt), endsAt: r.endsAt && new Date(r.endsAt) }));
+}
 
 export async function getRewardBadges(items: { _id: string; category: string }[]): Promise<Map<string, RewardBadge>> {
   try {
-    // The Data Cache stores JSON, so Date fields come back as ISO strings — revive them.
-    const rules = (await getBadgeRules()).map(r => ({ ...r, startsAt: r.startsAt && new Date(r.startsAt), endsAt: r.endsAt && new Date(r.endsAt) }));
-    return buildRewardBadges(rules, items);
+    return buildRewardBadges(await getBadgeRules(), items);
   } catch (err) {
     // A badge is decoration — never fail the menu because rules couldn't load.
     console.error("[earnRules] reward badges unavailable:", err);

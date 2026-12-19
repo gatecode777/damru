@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getPublicMenu } from "@/lib/menuData";
-import { getRewardBadges } from "@/lib/rewards/earnRules";
+import { buildRewardBadges, getBadgeRules } from "@/lib/rewards/earnRules";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -20,11 +20,12 @@ export async function OPTIONS() {
 // category's items (unknown key falls back to the first category); activeCategoryId says which.
 export async function GET(req: NextRequest) {
   try {
-    const { categories, items } = await getPublicMenu();
+    // Two independent Data Cache reads: run them together instead of back to back.
+    const [{ categories, items }, rules] = await Promise.all([getPublicMenu(), getBadgeRules().catch(() => [])]);
     const key = req.nextUrl.searchParams.get("category");
     const active = key ? (categories.find(c => c._id === key || c.slug === key) ?? categories[0]) : undefined;
     const list = key ? items.filter(i => i.category === active?._id) : items;
-    const badges = await getRewardBadges(list);
+    const badges = buildRewardBadges(rules, list);
     return NextResponse.json(
       {
         categories: categories.map(({ _id, name, slug, description, sortOrder }) => ({ _id, name, slug, description, sortOrder })),

@@ -38,7 +38,7 @@ export function MenuShell() {
 export default function MenuPageClient() {
   const params = useSearchParams();
   const token = params.get("t");
-  const { categories, activeId, items, select, error, itemsFailed } = useMenu(params.get("category") ?? undefined);
+  const { categories, activeId, items, select, prefetch, error, itemsFailed } = useMenu(params.get("category") ?? undefined);
   const [table, setTable] = useState<Table | null>(null);
   const [invalid, setInvalid] = useState(false);
 
@@ -81,7 +81,7 @@ export default function MenuPageClient() {
     <>
       <MenuHero table={table} />
       {categories ? (
-        <MenuClient categories={categories} activeCategoryId={activeId} items={items} itemsFailed={itemsFailed} onSelect={select} />
+        <MenuClient categories={categories} activeCategoryId={activeId} items={items} itemsFailed={itemsFailed} onSelect={select} onPrefetch={prefetch} />
       ) : error ? (
         <p style={{ textAlign: "center", padding: "60px 20px", fontFamily: "Poppins, sans-serif", color: "#666" }}>
           Couldn&apos;t load the menu. <a href="/menu" style={{ color: "#e67e22" }}>Try again</a>
