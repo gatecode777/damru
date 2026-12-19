@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import { useToast } from "@/components/website/Toast";
 import { getUserErrorMessage, getUserResponseError } from "@/lib/getUserErrorMessage";
+import { fetchMe } from "@/lib/fetchMe";
 
 interface Comment {
   _id: string; name: string; avatar?: string; userId?: string;
@@ -185,7 +186,7 @@ export function BlogComments({ blogSlug }: { blogSlug: string }) {
   const [replySubmitting, setReplySubmitting] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/user/me").then(r=>r.json())
+    fetchMe().then(r=>r.json())
       .then(d => setUser(d.user || null)).catch(() => setUser(null))
       .finally(() => setUserLoading(false));
   }, []);

@@ -17,6 +17,7 @@ import { useToast } from "@/components/website/Toast";
 import ConfirmDialog from "@/components/website/ConfirmDialog";
 import { getSafeUserMessage, getUserErrorMessage, getUserResponseError } from "@/lib/getUserErrorMessage";
 import { readProfileSessionUser, writeProfileSessionUser } from "@/lib/profileSessionCache";
+import { fetchMe } from "@/lib/fetchMe";
 
 interface UserInfo { id?: string; name: string; email: string; phone: string; city: string; avatar: string; createdAt?: string }
 interface Address { _id: string; label: string; fullName: string; phone: string; house: string; area: string; city: string; state: string; pincode: string; isDefault: boolean }
@@ -586,7 +587,7 @@ function MyProfileContent() {
         setLoading(false);
       });
     }
-    fetch("/api/user/me").then(r=>r.json()).then(d=>{
+    fetchMe().then(r=>r.json()).then(d=>{
       if(!active)return;
       if(!d.user){writeProfileSessionUser(null);router.push("/");return;}
       writeProfileSessionUser(d.user);

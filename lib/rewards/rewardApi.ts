@@ -1,3 +1,4 @@
+import { invalidateMe } from "@/lib/fetchMe";
 import type {
   RewardsDashboard, RewardsHistoryPage, RewardsUpcoming, RewardCoupon, AchievementsResponse, MissionsResponse, ReferralsResponse, LoyaltyResponse,
 } from "./rewardTypes";
@@ -46,6 +47,7 @@ export async function updateDateOfBirth(dateOfBirth: string): Promise<{ success:
   });
   const data = await res.json();
   if (!res.ok || data.error) return { success: false, error: data.error || "Could not save date of birth." };
+  invalidateMe();
   return { success: true };
 }
 
@@ -57,5 +59,6 @@ export async function updateMarriageAnniversary(marriageAnniversary: string): Pr
   });
   const data = await res.json();
   if (!res.ok || data.error) return { success: false, error: data.error || "Could not save anniversary date." };
+  invalidateMe();
   return { success: true };
 }
