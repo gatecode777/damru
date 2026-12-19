@@ -1395,6 +1395,24 @@
   background: #fff
 }
 
+/* Inline validation: the message sits right under the field it belongs to */
+.auth-field.has-error {
+  border-color: #f87171;
+  background: #fff5f5
+}
+
+.auth-field-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: -8px 2px 12px;
+  color: #dc2626;
+  font-family: "Poppins", sans-serif;
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1.4
+}
+
 .auth-field-icon {
   color: #aaa;
   font-size: 18px;
